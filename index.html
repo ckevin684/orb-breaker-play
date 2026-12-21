@@ -4,7 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#121220">
-    <title>orb-breaker</title>
+    <title>Orb Breaker</title>
+    <!-- Installable web app: home-screen icon, opens full screen in portrait without browser bars -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Orb Breaker">
     <style>
       html, body { margin: 0; height: 100%; background: #121220; overflow: hidden; overscroll-behavior: none; }
       body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -19,6 +27,23 @@
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="loading"><div>ORB BREAKER</div><div id="bar"><div id="fill"></div></div><div id="pct">불러오는 중 0%</div></div>
+    <script>
+      // App install support (Android needs a service worker to install as a full-screen app).
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+
+      // Opened as a normal page on a touch device: go full screen on the first tap (Android browsers).
+      // iPhone Safari has no page full screen; there, "Add to Home Screen" gives the app view.
+      var installed = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone;
+      if (!installed && matchMedia("(pointer: coarse)").matches && document.documentElement.requestFullscreen) {
+        var goFull = function () {
+          document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(function () {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function () {});
+          }).catch(function () {});
+          removeEventListener("pointerup", goFull, true);
+        };
+        addEventListener("pointerup", goFull, true);
+      }
+    </script>
     <script src="Build/WebGL.loader.js"></script>
     <script>
       createUnityInstance(document.querySelector("#unity-canvas"), {
