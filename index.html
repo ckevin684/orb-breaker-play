@@ -44,6 +44,45 @@
         addEventListener("pointerup", goFull, true);
       }
     </script>
+    <script>
+      // Touch -> mouse. Unity's own touch handler throws on every touch in this build ("SuspendError"),
+      // which leaves presses half-handled on phones (cards flicker, taps toggle twice). The game only
+      // reads mouse input, so touches are stopped before Unity sees them and replayed as mouse events.
+      (function () {
+        var canvas = document.querySelector("#unity-canvas");
+        var active = null; // identifier of the finger acting as the mouse
+        function send(type, t, buttons) {
+          canvas.dispatchEvent(new MouseEvent(type, {
+            bubbles: true, cancelable: true, view: window, button: 0, buttons: buttons,
+            clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY
+          }));
+        }
+        function find(list) {
+          for (var i = 0; i < list.length; i++) if (list[i].identifier === active) return list[i];
+          return null;
+        }
+        function onTouch(e) {
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault(); // no browser-made mouse events on top of ours
+          var t;
+          if (e.type === "touchstart") {
+            if (active !== null) return;
+            t = e.changedTouches[0];
+            active = t.identifier;
+            send("mousemove", t, 0);
+            send("mousedown", t, 1);
+          } else if (e.type === "touchmove") {
+            if ((t = find(e.changedTouches))) send("mousemove", t, 1);
+          } else if ((t = find(e.changedTouches))) {
+            active = null;
+            send("mouseup", t, 0);
+          }
+        }
+        ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
+          window.addEventListener(type, onTouch, { capture: true, passive: false });
+        });
+      })();
+    </script>
     <script src="Build/WebGL.loader.js"></script>
     <script>
       createUnityInstance(document.querySelector("#unity-canvas"), {
